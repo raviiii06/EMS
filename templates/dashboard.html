@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Employee Dashboard</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box;font-family:'Poppins',sans-serif;}
+    body{background:#f4f6fb;display:flex;justify-content:center;min-height:100vh;color:#111;}
+    .app{width:100%;max-width:430px;min-height:100vh;background:#fff;padding:22px 18px 90px;position:relative;}
+    .header{display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;}
+    .welcome h2{font-size:26px;font-weight:600;margin-bottom:4px;}
+    .welcome p{color:#666;font-size:14px;}
+    .avatar{width:50px;height:50px;border-radius:50%;background:#2f6df6;color:#fff;display:flex;align-items:center;justify-content:center;font-size:22px;text-decoration:none;}
+    .employee-card{background:linear-gradient(135deg,#2f6df6,#4f84ff);color:#fff;border-radius:24px;padding:22px;margin-bottom:22px;box-shadow:0 12px 24px rgba(47,109,246,.25);}
+    .employee-card h3{font-size:22px;margin-bottom:6px;}
+    .employee-card p{opacity:.95;font-size:14px;margin-bottom:14px;}
+    .employee-id{display:inline-block;background:rgba(255,255,255,.18);padding:8px 14px;border-radius:12px;font-size:13px;font-weight:500;}
+    .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:24px;}
+    .card{background:#fff;border:1px solid #eceef4;border-radius:22px;padding:18px;box-shadow:0 6px 18px rgba(0,0,0,.05);}
+    .card .icon{width:46px;height:46px;border-radius:14px;background:#eef3ff;color:#2f6df6;display:flex;align-items:center;justify-content:center;font-size:20px;margin-bottom:14px;}
+    .card h4{font-size:15px;margin-bottom:6px;color:#444;}
+    .card .value{font-size:22px;font-weight:700;margin-bottom:4px;}
+    .card small{color:#777;font-size:12px;}
+    .section-title{font-size:18px;font-weight:600;margin-bottom:14px;}
+    .today{background:#fff;border:1px solid #eceef4;border-radius:22px;padding:20px;box-shadow:0 6px 18px rgba(0,0,0,.05);margin-bottom:24px;}
+    .row{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;}
+    .row:last-child{margin-bottom:0;}
+    .label{color:#555;font-size:15px;}
+    .badge{padding:6px 12px;border-radius:999px;font-size:13px;font-weight:600;}
+    .present{background:#e7f8ec;color:#15803d;}
+    .absent{background:#fdecec;color:#c0392b;}
+    .actions{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;}
+    .action-btn{border:none;border-radius:20px;padding:18px 12px;background:#f7f8fc;cursor:pointer;transition:.2s;text-align:center;width:100%;}
+    .action-btn:hover{background:#eef3ff;transform:translateY(-2px);}
+    .action-btn i{font-size:24px;color:#2f6df6;margin-bottom:10px;}
+    .action-btn span{display:block;font-size:14px;font-weight:500;color:#333;}
+    .action-btn:disabled{opacity:.5;cursor:not-allowed;}
+    form.inline{margin:0;}
+    .flash{background:#e7f8ec;color:#15803d;padding:12px 14px;border-radius:12px;font-size:14px;margin-bottom:18px;}
+    .bottom-nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;background:#fff;border-top:1px solid #eceef4;display:flex;justify-content:space-around;padding:10px 0;z-index:100;}
+    .nav-item{text-align:center;color:#666;font-size:12px;text-decoration:none;background:none;border:none;}
+    .nav-item i{display:block;font-size:20px;margin-bottom:4px;}
+    .nav-item.active{color:#2f6df6;font-weight:600;}
+  </style>
+</head>
+
+<body>
+<div class="app">
+
+  <div class="header">
+    <div class="welcome">
+      <h2>Hello, {{ employee.name.split(" ")[0] }} 👋</h2>
+      <p>Good Morning</p>
+    </div>
+    <a href="{{ url_for('logout') }}" class="avatar" title="Logout"><i class="fa-solid fa-user"></i></a>
+  </div>
+
+  {% with messages = get_flashed_messages() %}
+    {% if messages %}
+      <div class="flash">{{ messages[0] }}</div>
+    {% endif %}
+  {% endwith %}
+
+  <div class="employee-card">
+    <h3>{{ employee.name }}</h3>
+    <p>{{ employee.designation }} • {{ employee.department }} Department</p>
+    <div class="employee-id">{{ employee.emp_id }}</div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <div class="icon"><i class="fa-solid fa-calendar-check"></i></div>
+      <h4>Attendance</h4>
+      <div class="value">{{ present_count }}</div>
+      <small>Present this month</small>
+    </div>
+
+    <div class="card">
+      <div class="icon"><i class="fa-solid fa-calendar-days"></i></div>
+      <h4>Leave Balance</h4>
+      <div class="value">{{ employee.leave_balance }}</div>
+      <small>Days remaining</small>
+    </div>
+
+    <div class="card">
+      <div class="icon"><i class="fa-solid fa-umbrella-beach"></i></div>
+      <h4>Next Holiday</h4>
+      <div class="value">{{ next_holiday.date.strftime('%d %b') if next_holiday else '--' }}</div>
+      <small>{{ next_holiday.name if next_holiday else 'None scheduled' }}</small>
+    </div>
+
+    <div class="card">
+      <div class="icon"><i class="fa-solid fa-wallet"></i></div>
+      <h4>Salary</h4>
+      <div class="value">₹{{ (employee.salary // 1000) }}k</div>
+      <small>{{ today.strftime('%B %Y') }}</small>
+    </div>
+  </div>
+
+  <h3 class="section-title">Today&rsquo;s Attendance</h3>
+
+  <div class="today">
+    <div class="row">
+      <span class="label">Check In</span>
+      <strong>{{ today_att.check_in.strftime('%I:%M %p') if today_att and today_att.check_in else '--' }}</strong>
+    </div>
+    <div class="row">
+      <span class="label">Check Out</span>
+      <strong>{{ today_att.check_out.strftime('%I:%M %p') if today_att and today_att.check_out else '--' }}</strong>
+    </div>
+    <div class="row">
+      <span class="label">Working Hours</span>
+      <strong>{{ today_att.working_hours() if today_att else '--' }}</strong>
+    </div>
+    <div class="row">
+      <span class="label">Status</span>
+      {% if today_att and today_att.status == 'Present' %}
+        <span class="badge present">Present</span>
+      {% else %}
+        <span class="badge absent">Not checked in</span>
+      {% endif %}
+    </div>
+  </div>
+
+  <h3 class="section-title">Quick Actions</h3>
+
+  <div class="actions">
+    <form class="inline" action="{{ url_for('checkin') }}" method="POST">
+      <button class="action-btn" type="submit" {% if today_att and today_att.check_in %}disabled{% endif %}>
+        <i class="fa-solid fa-fingerprint"></i>
+        <span>Check In</span>
+      </button>
+    </form>
+
+    <form class="inline" action="{{ url_for('checkout') }}" method="POST">
+      <button class="action-btn" type="submit" {% if not today_att or not today_att.check_in or today_att.check_out %}disabled{% endif %}>
+        <i class="fa-solid fa-right-from-bracket"></i>
+        <span>Check Out</span>
+      </button>
+    </form>
+
+    <button class="action-btn" type="button" onclick="document.getElementById('leaveForm').style.display='block'">
+      <i class="fa-solid fa-calendar-plus"></i>
+      <span>Apply Leave</span>
+    </button>
+
+    <button class="action-btn" type="button" onclick="alert('Payslip page coming soon')">
+      <i class="fa-solid fa-file-invoice-dollar"></i>
+      <span>Payslip</span>
+    </button>
+  </div>
+
+  <form id="leaveForm" class="today" style="display:none;margin-top:20px;" action="{{ url_for('apply_leave') }}" method="POST">
+    <h3 class="section-title">Apply for Leave</h3>
+    <div class="row"><label class="label">Type</label>
+      <select name="leave_type" class="input-box" style="width:auto;padding:8px;">
+        <option>Casual Leave</option>
+        <option>Sick Leave</option>
+        <option>Paid Leave</option>
+      </select>
+    </div>
+    <div class="row"><label class="label">Start</label><input type="date" name="start_date" required></div>
+    <div class="row"><label class="label">End</label><input type="date" name="end_date" required></div>
+    <div class="row"><label class="label">Reason</label><input type="text" name="reason" placeholder="Optional"></div>
+    <button class="continue-btn" type="submit" style="background:#2f6df6;border:none;border-radius:14px;padding:12px;color:#fff;width:100%;">Submit</button>
+  </form>
+
+</div>
+
+<div class="bottom-nav">
+  <a href="{{ url_for('dashboard') }}" class="nav-item active">
+    <i class="fa-solid fa-house"></i>Home
+  </a>
+  <a href="#" class="nav-item">
+    <i class="fa-solid fa-calendar-check"></i>Attendance
+  </a>
+  <a href="#" class="nav-item">
+    <i class="fa-solid fa-calendar-days"></i>Leave
+  </a>
+  <a href="{{ url_for('logout') }}" class="nav-item">
+    <i class="fa-solid fa-user"></i>Profile
+  </a>
+</div>
+
+</body>
+</html>
